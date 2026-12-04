@@ -121,7 +121,7 @@
   }
 
   .product-image {
-    @apply w-full h-80 md:h-96 object-contain bg-white;
+    @apply w-full h-full object-contain bg-white;
   }
 
   .section-bg {
@@ -186,10 +186,10 @@
 
   .site-header { box-shadow: 0 4px 18px rgb(20 35 25 / 3%); }
   .site-nav { position: relative; z-index: 35; }
-  .nav-link { display: inline-flex; align-items: center; gap: .35rem; border-radius: .75rem; color: #343a34; }
-  .nav-link:hover, .nav-link.active { background-color: #edf4ef; color: #064e3b; }
-  .nav-link.nav-offer { color: #a13f2d; }
-  .nav-link.nav-offer:hover, .nav-link.nav-offer.active { background-color: #fbf0ed; color: #7e281b; }
+  .nav-link { display: inline-flex; align-items: center; gap: .35rem; border-radius: .75rem; color: rgb(255 255 255 / 88%); }
+  .nav-link:hover, .nav-link.active { background-color: rgb(255 255 255 / 12%); color: #fff; }
+  .nav-link.nav-offer { color: #e6c879; }
+  .nav-link.nav-offer:hover, .nav-link.nav-offer.active { background-color: rgb(255 255 255 / 12%); color: #fff; }
 
   .home-hero {
     isolation: isolate;

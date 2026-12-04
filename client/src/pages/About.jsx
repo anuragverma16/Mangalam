@@ -112,6 +112,37 @@ export const About = () => {
           ))}
         </section>
 
+        <section className="mt-16 grid gap-4 sm:grid-cols-2 md:mt-20 md:gap-6">
+          {[
+            {
+              title: "Women's fashion",
+              description: 'Sarees, kurtis, dresses, and ethnic wear selected for your wardrobe.',
+              path: '/women',
+              action: 'Explore women’s styles',
+            },
+            {
+              title: 'New arrivals',
+              description: 'Discover the latest styles and fresh additions to the collection.',
+              path: '/new-arrivals',
+              action: 'See what’s new',
+            },
+          ].map((collection, index) => (
+            <Reveal key={collection.title} delay={index * 0.1}>
+              <Link
+                to={collection.path}
+                className="group flex h-full flex-col rounded-2xl border border-[#e9e2d2] bg-gradient-to-br from-[#fbf9f2] to-[#edf4ef] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-8"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#a17d2d]">Explore Mangalam</p>
+                <h2 className="mt-2 font-display text-2xl font-semibold text-[#064e3b]">{collection.title}</h2>
+                <p className="mt-2 flex-1 text-sm leading-6 text-[#59675d]">{collection.description}</p>
+                <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#064e3b] transition-colors group-hover:text-[#a17d2d]">
+                  {collection.action} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </section>
+
         <section className="mt-16 md:mt-20">
           <Reveal>
             <div className="mb-8 text-center">
@@ -135,12 +166,20 @@ export const About = () => {
         </section>
 
         <section className="mt-16 overflow-hidden rounded-3xl bg-gradient-to-r from-[#064e3b] to-[#0b6048] px-6 py-9 text-white shadow-[0_18px_48px_rgba(6,78,59,0.18)] sm:px-10 sm:py-11 md:mt-20 md:flex md:items-center md:justify-between md:gap-8">
-          <div>
+          <div className="max-w-2xl">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e6c879]">Come say hello</p>
             <h2 className="mt-2 font-display text-2xl font-semibold text-white sm:text-3xl">Find your next favorite.</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-white/75">
               Visit us in Rewa or get in touch with our team. We would love to help.
             </p>
+            <div className="mt-5 space-y-2 border-t border-white/15 pt-4 text-sm text-white/75">
+              <p>{siteConfig.address} · PIN {siteConfig.pincode}</p>
+              <p>Every day, {siteConfig.openingTime} – {siteConfig.closingTime}</p>
+              <p className="flex flex-wrap gap-x-4 gap-y-1">
+                <a className="transition-colors hover:text-[#e6c879]" href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+                <a className="transition-colors hover:text-[#e6c879]" href={`tel:${siteConfig.phone}`}>{siteConfig.phone}</a>
+              </p>
+            </div>
           </div>
           <Link
             to="/contact"

@@ -13,7 +13,7 @@ const AnimatedNavLink = ({ to, active, offer = false, children }) => {
       {active && (
         <motion.span
           layoutId="navbar-active-indicator"
-          className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full xl:inset-x-5 ${offer ? 'bg-[#a13f2d]' : 'bg-[#c6a64d]'}`}
+          className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#e6c879] xl:inset-x-5`}
           transition={prefersReducedMotion
             ? { duration: 0.01 }
             : { type: 'spring', stiffness: 420, damping: 34 }}
@@ -27,7 +27,7 @@ export const Navbar = () => {
   const location = useLocation();
 
   return (
-    <nav className="site-nav hidden border-b border-[#f0eee8] bg-white lg:block">
+    <nav className="site-nav hidden border-b border-[#c6a64d]/40 bg-[#064e3b] lg:block">
       <div className="container">
         <div className="flex items-center justify-center gap-0 xl:gap-1">
           <AnimatedNavLink

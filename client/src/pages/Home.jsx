@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ProductGrid } from '../components/product/ProductGrid';
 import { Button } from '../components/common/Button';
 import { getNewArrivals } from '../data/catalog';
-import { categories } from '../config/siteConfig';
 import { useProducts } from '../context/ProductsContext';
 
 const homeSlides = [
@@ -238,38 +237,10 @@ const Reveal = ({ children, delay = 0 }) => {
 
 export const Home = () => {
   const { products } = useProducts();
-  const availableCategories = categories.filter((category) =>
-    products.some((product) => product.category === category.id)
-  );
 
   return (
   <div className="home-page bg-bg-primary">
     <HomeCarousel />
-
-    {availableCategories.length > 0 && (
-      <section className="container section-spacing">
-        <Reveal>
-          <SectionTitle subtitle="Browse women's fashion and the latest arrivals.">Collections</SectionTitle>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:gap-7">
-            {availableCategories.map((category, index) => (
-              <Reveal key={category.id} delay={index * 0.12}>
-                <Link to={category.path}>
-                  <div className="category-tile group relative aspect-[4/5] overflow-hidden rounded-2xl">
-                    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#e9e4d7] bg-gradient-to-br from-[#faf8f1] via-white to-[#edf3ee] p-6 transition-shadow group-hover:shadow-lg md:p-8">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#d4af37]/50 text-primary"><ArrowRight size={20} /></span>
-                      <div className="flex items-end justify-between gap-3">
-                        <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary/65">Explore collection</p><span className="mt-1 block font-display text-3xl font-semibold text-text-primary md:text-4xl">{category.name}</span></div>
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white transition-transform group-hover:translate-x-1"><ArrowRight size={18} /></span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        </Reveal>
-      </section>
-    )}
 
     <section className="bg-bg-secondary">
       <div className="container section-spacing">

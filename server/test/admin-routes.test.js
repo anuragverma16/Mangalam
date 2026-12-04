@@ -49,6 +49,35 @@ test('product management routes reject requests without an admin token', async (
 
   assert.equal(response.status, 401);
   assert.equal(result.message, 'Admin sign-in is required.');
+
+  const updateResponse = await fetch(`${baseUrl}/api/admin/products/not-an-object-id`, {
+    method: 'PUT',
+  });
+  assert.equal(updateResponse.status, 401);
+
+  const deleteResponse = await fetch(`${baseUrl}/api/admin/products/not-an-object-id`, {
+    method: 'DELETE',
+  });
+  assert.equal(deleteResponse.status, 401);
+});
+
+test('product edit and delete routes reject invalid product IDs', async () => {
+  const token = jwt.sign(
+    { role: 'admin' },
+    process.env.JWT_SECRET,
+    { subject: process.env.ADMIN_EMAIL, expiresIn: '8h' }
+  );
+  for (const method of ['PUT', 'DELETE']) {
+    const response = await fetch(`${baseUrl}/api/admin/products/not-an-object-id`, {
+      method,
+      headers: { Authorization: `Bearer ${token}` },
+      ...(method === 'PUT' ? { body: new FormData() } : {}),
+    });
+    const result = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.equal(result.message, 'The product ID is invalid.');
+  }
 });
 
 test('admin product creation allows only women and new arrivals categories', async () => {

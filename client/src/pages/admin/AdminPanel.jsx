@@ -6,10 +6,12 @@ import {
   LogOut,
   Mail,
   Package,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -72,6 +74,8 @@ export const AdminPanel = () => {
   const [isLoginPending, setIsLoginPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [deletingProductId, setDeletingProductId] = useState('');
   const [form, setForm] = useState(initialProduct);
   const [images, setImages] = useState([]);
   const [error, setError] = useState('');
@@ -179,11 +183,59 @@ export const AdminPanel = () => {
     setImages(selectedImages);
   };
 
+  const handleEditProduct = (product) => {
+    setEditingProduct(product);
+    setForm({
+      name: product.name,
+      category: product.category,
+      subcategory: product.subcategory || '',
+      sellingPrice: String(product.sellingPrice),
+      originalPrice: String(product.originalPrice),
+      stock: String(product.stock),
+      description: product.description,
+      fabric: product.fabric || '',
+      washCare: product.washCare || '',
+      sizes: (product.sizes || []).join(', '),
+      colors: (product.colors || []).join(', '),
+      isNewArrival: Boolean(product.isNewArrival),
+      isBestSeller: Boolean(product.isBestSeller),
+      isFeatured: Boolean(product.isFeatured),
+    });
+    setImages([]);
+    setError('');
+    setNotice('');
+    setIsFormOpen(true);
+  };
+
+  const handleDeleteProduct = async (product) => {
+    if (!window.confirm(`Delete "${product.name}" from the catalog?`)) return;
+
+    const productId = product.id || product._id;
+    setDeletingProductId(productId);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest(`/admin/products/${productId}`, {
+        method: 'DELETE',
+        token,
+      });
+      setProducts((currentProducts) =>
+        currentProducts.filter((item) => (item.id || item._id) !== productId)
+      );
+      setNotice(result.warning || `${product.name} was deleted from the catalog.`);
+      await refreshStorefrontProducts();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setDeletingProductId('');
+    }
+  };
+
   const handleProductSubmit = async (event) => {
     event.preventDefault();
     setError('');
     setNotice('');
-    if (images.length === 0) {
+    if (!editingProduct && images.length === 0) {
       setError('Add at least one product image.');
       return;
     }
@@ -200,16 +252,31 @@ export const AdminPanel = () => {
 
     setIsSaving(true);
     try {
-      const result = await apiRequest('/admin/products', {
-        method: 'POST',
+      const productId = editingProduct?.id || editingProduct?._id;
+      const result = await apiRequest(
+        editingProduct ? `/admin/products/${productId}` : '/admin/products',
+        {
+        method: editingProduct ? 'PUT' : 'POST',
         token,
         body,
-      });
-      setProducts((currentProducts) => [result.product, ...currentProducts]);
+        }
+      );
+      setProducts((currentProducts) => (
+        editingProduct
+          ? currentProducts.map((product) =>
+            (product.id || product._id) === productId ? result.product : product
+          )
+          : [result.product, ...currentProducts]
+      ));
       setForm(initialProduct);
       setImages([]);
+      setEditingProduct(null);
       setIsFormOpen(false);
-      setNotice(`${result.product.name} was added to the catalog.`);
+      setNotice(result.warning || (
+        editingProduct
+          ? `${result.product.name} was updated in the catalog.`
+          : `${result.product.name} was added to the catalog.`
+      ));
       await refreshStorefrontProducts();
     } catch (requestError) {
       setError(requestError.message);
@@ -379,6 +446,9 @@ export const AdminPanel = () => {
             <button
               onClick={() => {
                 setError('');
+                setEditingProduct(null);
+                setForm(initialProduct);
+                setImages([]);
                 setIsFormOpen(true);
               }}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#043d2e]"
@@ -435,22 +505,22 @@ export const AdminPanel = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left">
+            <table className="w-full min-w-[860px] text-left">
               <thead className="admin-table bg-[#faf9f6] text-[10px] font-semibold uppercase tracking-[.15em] text-[#83877f]">
                 <tr>
                   <th className="px-6 py-3">Product</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Stock</th>
-                  <th className="px-6 py-3 text-right">Catalog</th>
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f1efe9]">
                 {isLoading ? (
-                  <tr><td colSpan="5" className="px-6 py-12 text-center text-sm text-[#74796f]">Loading products…</td></tr>
+                  <tr><td colSpan="6" className="px-6 py-12 text-center text-sm text-[#74796f]">Loading products…</td></tr>
                 ) : filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="px-6 py-14 text-center">
+                    <td colSpan="6" className="px-6 py-14 text-center">
                       <Package className="mx-auto text-[#a6aaa2]" size={28} />
                       <p className="mt-3 text-sm font-medium text-[#454b43]">{query ? 'No matching products' : 'No products yet'}</p>
                       <p className="mt-1 text-xs text-[#858a81]">{query ? 'Try another search.' : 'Add your first product to start building the catalog.'}</p>
@@ -473,8 +543,29 @@ export const AdminPanel = () => {
                       {product.originalPrice > product.sellingPrice && <p className="mt-1 text-xs text-[#90948c] line-through">{currency.format(product.originalPrice)}</p>}
                     </td>
                     <td className="px-4 py-4 text-sm text-[#596057]">{product.stock} units</td>
-                    <td className="px-6 py-4 text-right">
-                      <span className="inline-flex rounded-full bg-[#edf4ef] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#064e3b]">Live</span>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="mr-2 inline-flex rounded-full bg-[#edf4ef] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#064e3b]">Live</span>
+                        <button
+                          type="button"
+                          onClick={() => handleEditProduct(product)}
+                          aria-label={`Edit ${product.name}`}
+                          title="Edit product"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dfe6df] text-[#315642] transition hover:border-[#064e3b] hover:bg-[#edf4ef]"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(product)}
+                          disabled={deletingProductId === (product.id || product._id)}
+                          aria-label={`Delete ${product.name}`}
+                          title="Delete product"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#f0d9d4] text-[#9c3d2c] transition hover:bg-[#fbf0ed] disabled:cursor-wait disabled:opacity-50"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -515,7 +606,7 @@ export const AdminPanel = () => {
                     }).format(new Date(message.createdAt))}
                   </time>
                 </div>
-                <p className="mt-4 whitespace-pre-wrap border-t border-[#f0eee8] pt-4 text-base leading-6 text-[#454b43]">{message.message}</p>
+                <p className="mt-4 whitespace-pre-wrap border-t border-[#f0eee8] pt-4 text-sm leading-5 text-[#454b43]">{message.message}</p>
               </article>
             ))}
             {messages.length > 0 && (
@@ -533,7 +624,9 @@ export const AdminPanel = () => {
             <div className="sticky top-0 z-10 flex items-start justify-between border-b border-[#eeeae2] bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#9a7c31]">Catalog item</p>
-                <h2 id="add-product-title" className="mt-1 font-display text-2xl font-semibold">Add a product</h2>
+                <h2 id="add-product-title" className="mt-1 font-display text-2xl font-semibold">
+                  {editingProduct ? 'Edit product' : 'Add a product'}
+                </h2>
               </div>
               <button type="button" onClick={() => setIsFormOpen(false)} disabled={isSaving} aria-label="Close form" className="rounded-full p-2 text-[#697067] hover:bg-[#f3f2ed] disabled:opacity-50">
                 <X size={20} />
@@ -547,13 +640,30 @@ export const AdminPanel = () => {
                 </p>
               )}
               <div>
-                <label htmlFor="product-images" className="mb-2 block text-sm font-medium text-[#343a34]">Product images <span className="text-red-600">*</span></label>
+                <label htmlFor="product-images" className="mb-2 block text-sm font-medium text-[#343a34]">
+                  Product images {!editingProduct && <span className="text-red-600">*</span>}
+                </label>
                 <label htmlFor="product-images" className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#c9d4ca] bg-[#f8faf7] px-4 py-5 text-center transition hover:border-[#064e3b] hover:bg-[#f2f7f3]">
                   <ImagePlus className="text-[#064e3b]" size={24} />
-                  <span className="mt-2 text-sm font-semibold text-[#30362f]">Choose product photos</span>
+                  <span className="mt-2 text-sm font-semibold text-[#30362f]">
+                    {editingProduct ? 'Choose replacement photos (optional)' : 'Choose product photos'}
+                  </span>
                   <span className="mt-1 text-xs text-[#858a81]">PNG, JPG, WEBP · up to 5 images · 5 MB each</span>
                   <input id="product-images" type="file" accept="image/*" multiple onChange={handleImageChange} className="sr-only" />
                 </label>
+                {editingProduct && images.length === 0 && (
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    {(editingProduct.images || []).map((image, index) => (
+                      <SafeImage
+                        key={image}
+                        src={image}
+                        alt={`Current product image ${index + 1}`}
+                        className="h-20 w-16 rounded-lg bg-[#f1efe9] object-cover"
+                      />
+                    ))}
+                    <p className="self-center text-xs text-[#858a81]">Leave empty to keep current photos.</p>
+                  </div>
+                )}
                 {images.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-3">
                     {imagePreviews.map((url, index) => (
@@ -632,7 +742,10 @@ export const AdminPanel = () => {
               <div className="flex flex-col-reverse gap-3 border-t border-[#f0eee8] pt-5 sm:flex-row sm:justify-end">
                 <button type="button" onClick={() => setIsFormOpen(false)} disabled={isSaving} className="h-11 rounded-xl border border-[#e5e3dc] px-5 text-sm font-semibold text-[#596057] hover:bg-[#faf9f6] disabled:opacity-50">Cancel</button>
                 <button type="submit" disabled={isSaving} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-5 text-sm font-semibold text-white hover:bg-[#043d2e] disabled:cursor-wait disabled:opacity-70">
-                  <Plus size={17} /> {isSaving ? 'Uploading and saving…' : 'Save product'}
+                  {editingProduct ? <Pencil size={16} /> : <Plus size={17} />}
+                  {isSaving
+                    ? (editingProduct ? 'Updating product…' : 'Uploading and saving…')
+                    : (editingProduct ? 'Save changes' : 'Save product')}
                 </button>
               </div>
             </form>

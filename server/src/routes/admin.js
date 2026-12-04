@@ -2,6 +2,7 @@ const { Readable } = require('node:stream');
 const { createHash, timingSafeEqual } = require('node:crypto');
 const cloudinary = require('cloudinary').v2;
 const express = require('express');
+const mongoose = require('mongoose');
 const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
@@ -86,6 +87,104 @@ const uploadToCloudinary = (file) => {
   });
 };
 
+const parseProductInput = (body) => {
+  const input = body || {};
+  const {
+    name,
+    category,
+    subcategory = '',
+    sellingPrice,
+    originalPrice,
+    stock,
+    description,
+    fabric = '',
+    washCare = '',
+    sizes = '',
+    colors = '',
+  } = input;
+  const price = Number(sellingPrice);
+  const mrp = Number(originalPrice);
+  const quantity = Number(stock);
+
+  if (
+    typeof name !== 'string' ||
+    name.trim().length < 2 ||
+    !['women', 'new-arrivals'].includes(category) ||
+    typeof subcategory !== 'string' ||
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    !Number.isFinite(mrp) ||
+    mrp < price ||
+    !Number.isInteger(quantity) ||
+    quantity < 0 ||
+    typeof description !== 'string' ||
+    description.trim().length < 5
+  ) {
+    return { error: 'Check the product name, category, prices, stock and description.' };
+  }
+
+  return {
+    data: {
+      name: name.trim(),
+      category,
+      subcategory: slugify(subcategory),
+      originalPrice: mrp,
+      sellingPrice: price,
+      stock: quantity,
+      description: description.trim(),
+      fabric: typeof fabric === 'string' ? fabric.trim() : '',
+      washCare: typeof washCare === 'string' ? washCare.trim() : '',
+      sizes: splitList(sizes),
+      colors: splitList(colors),
+      isNewArrival: category === 'new-arrivals' || parseBoolean(input.isNewArrival),
+      isBestSeller: parseBoolean(input.isBestSeller),
+      isFeatured: parseBoolean(input.isFeatured),
+    },
+  };
+};
+
+const createUniqueSlug = async (name, excludeId) => {
+  const baseSlug = slugify(name);
+  if (!baseSlug) {
+    const error = new Error('The product name must contain letters or numbers.');
+    error.statusCode = 400;
+    throw error;
+  }
+  let slug = baseSlug;
+  let suffix = 2;
+  while (await Product.exists({
+    slug,
+    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+  })) {
+    slug = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+  return slug;
+};
+
+const destroyCloudinaryImages = async (publicIds) => {
+  if (!publicIds || publicIds.length === 0) return;
+
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    const error = new Error('Cloudinary is not configured on the server.');
+    error.statusCode = 503;
+    throw error;
+  }
+
+  cloudinary.config({
+    cloud_name: CLOUDINARY_CLOUD_NAME,
+    api_key: CLOUDINARY_API_KEY,
+    api_secret: CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+
+  const results = await Promise.all(publicIds.map((publicId) => cloudinary.uploader.destroy(publicId)));
+  if (results.some(({ result }) => !['ok', 'not found'].includes(result))) {
+    throw new Error('One or more product images could not be deleted from storage.');
+  }
+};
+
 router.post('/login', loginLimiter, async (request, response, next) => {
   try {
     const { email, password } = request.body || {};
@@ -137,37 +236,9 @@ router.get('/messages', authenticateAdmin, async (_request, response, next) => {
 router.post('/products', authenticateAdmin, upload.array('images', 5), async (request, response, next) => {
   let uploadedImages = [];
   try {
-    const {
-      name,
-      category,
-      subcategory = '',
-      sellingPrice,
-      originalPrice,
-      stock,
-      description,
-      fabric = '',
-      washCare = '',
-      sizes = '',
-      colors = '',
-    } = request.body;
-
-    const price = Number(sellingPrice);
-    const mrp = Number(originalPrice);
-    const quantity = Number(stock);
-    if (
-      typeof name !== 'string' ||
-      name.trim().length < 2 ||
-      !['women', 'new-arrivals'].includes(category) ||
-      !Number.isFinite(price) ||
-      price <= 0 ||
-      !Number.isFinite(mrp) ||
-      mrp < price ||
-      !Number.isInteger(quantity) ||
-      quantity < 0 ||
-      typeof description !== 'string' ||
-      description.trim().length < 5
-    ) {
-      response.status(400).json({ message: 'Check the product name, category, prices, stock and description.' });
+    const parsedInput = parseProductInput(request.body);
+    if (parsedInput.error) {
+      response.status(400).json({ message: parsedInput.error });
       return;
     }
     if (!request.files || request.files.length === 0) {
@@ -175,48 +246,119 @@ router.post('/products', authenticateAdmin, upload.array('images', 5), async (re
       return;
     }
 
-    const baseSlug = slugify(name);
-    let slug = baseSlug;
-    let suffix = 2;
-    while (await Product.exists({ slug })) {
-      slug = `${baseSlug}-${suffix}`;
-      suffix += 1;
-    }
-
     for (const file of request.files) {
       uploadedImages.push(await uploadToCloudinary(file));
     }
     const product = await Product.create({
-      name: name.trim(),
-      slug,
-      category,
-      subcategory: slugify(subcategory),
-      originalPrice: mrp,
-      sellingPrice: price,
-      stock: quantity,
-      description: description.trim(),
-      fabric: typeof fabric === 'string' ? fabric.trim() : '',
-      washCare: typeof washCare === 'string' ? washCare.trim() : '',
-      sizes: splitList(sizes),
-      colors: splitList(colors),
+      ...parsedInput.data,
+      slug: await createUniqueSlug(parsedInput.data.name),
       images: uploadedImages.map((image) => image.url),
       imagePublicIds: uploadedImages.map((image) => image.publicId),
-      isNewArrival: category === 'new-arrivals' || parseBoolean(request.body.isNewArrival),
-      isBestSeller: parseBoolean(request.body.isBestSeller),
-      isFeatured: parseBoolean(request.body.isFeatured),
     });
 
     response.status(201).json({ product });
   } catch (error) {
     if (uploadedImages.length > 0) {
-      await Promise.allSettled(
-        uploadedImages.map((image) => cloudinary.uploader.destroy(image.publicId))
-      );
+      try {
+        await destroyCloudinaryImages(uploadedImages.map((image) => image.publicId));
+      } catch (cleanupError) {
+        console.error('Unable to clean up uploaded product images:', cleanupError);
+      }
     }
     if (error.code === 11000) {
       response.status(409).json({ message: 'A product with this name already exists. Change the product name and retry.' });
       return;
     }
+    next(error);
+  }
+});
+
+router.put('/products/:id', authenticateAdmin, upload.array('images', 5), async (request, response, next) => {
+  let uploadedImages = [];
+  try {
+    if (!mongoose.Types.ObjectId.isValid(request.params.id)) {
+      response.status(400).json({ message: 'The product ID is invalid.' });
+      return;
+    }
+
+    const product = await Product.findById(request.params.id);
+    if (!product) {
+      response.status(404).json({ message: 'The product could not be found.' });
+      return;
+    }
+
+    const parsedInput = parseProductInput(request.body);
+    if (parsedInput.error) {
+      response.status(400).json({ message: parsedInput.error });
+      return;
+    }
+
+    const slug = parsedInput.data.name === product.name
+      ? product.slug
+      : await createUniqueSlug(parsedInput.data.name, product._id);
+    const oldImagePublicIds = product.imagePublicIds || [];
+    for (const file of request.files || []) {
+      uploadedImages.push(await uploadToCloudinary(file));
+    }
+
+    Object.assign(product, parsedInput.data, { slug });
+    if (uploadedImages.length > 0) {
+      product.images = uploadedImages.map((image) => image.url);
+      product.imagePublicIds = uploadedImages.map((image) => image.publicId);
+    }
+    await product.save();
+
+    let warning;
+    if (uploadedImages.length > 0 && oldImagePublicIds.length > 0) {
+      try {
+        await destroyCloudinaryImages(oldImagePublicIds);
+      } catch (cleanupError) {
+        console.error('Product updated but old image cleanup failed:', cleanupError);
+        warning = 'Product updated, but some old product images could not be removed from storage.';
+      }
+    }
+    response.json({ product, ...(warning ? { warning } : {}) });
+  } catch (error) {
+    if (uploadedImages.length > 0) {
+      try {
+        await destroyCloudinaryImages(uploadedImages.map((image) => image.publicId));
+      } catch (cleanupError) {
+        console.error('Unable to clean up replacement product images:', cleanupError);
+      }
+    }
+    if (error.code === 11000) {
+      response.status(409).json({ message: 'A product with this name already exists. Change the product name and retry.' });
+      return;
+    }
+    next(error);
+  }
+});
+
+router.delete('/products/:id', authenticateAdmin, async (request, response, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(request.params.id)) {
+      response.status(400).json({ message: 'The product ID is invalid.' });
+      return;
+    }
+
+    const product = await Product.findById(request.params.id);
+    if (!product) {
+      response.status(404).json({ message: 'The product could not be found.' });
+      return;
+    }
+
+    const imagePublicIds = product.imagePublicIds || [];
+    await product.deleteOne();
+
+    let warning;
+    try {
+      await destroyCloudinaryImages(imagePublicIds);
+    } catch (cleanupError) {
+      console.error('Product deleted but image cleanup failed:', cleanupError);
+      warning = 'Product deleted, but some product images could not be removed from storage.';
+    }
+    response.json({ message: 'Product deleted.', ...(warning ? { warning } : {}) });
+  } catch (error) {
     next(error);
   }
 });
