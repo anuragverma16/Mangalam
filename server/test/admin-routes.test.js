@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const test = require('node:test');
+const jwt = require('jsonwebtoken');
+
+process.env.ADMIN_EMAIL = 'admin@example.com';
+process.env.ADMIN_PASSWORD = 'test-password';
+process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-characters';
+process.env.CLIENT_URL = 'http://localhost:5173';
+const app = require('../src/app');
+
+let server;
+let baseUrl;
+
+test.before(async () => {
+  server = app.listen(0);
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('admin login issues a token only for the configured credentials', async () => {
+  const invalidResponse = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@example.com', password: 'wrong-password' }),
+  });
+  assert.equal(invalidResponse.status, 401);
+
+  const validResponse = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@example.com', password: 'test-password' }),
+  });
+  const result = await validResponse.json();
+  assert.equal(validResponse.status, 200);
+  assert.equal(typeof result.token, 'string');
+  assert.equal(result.password, undefined);
+});
+
+test('product management routes reject requests without an admin token', async () => {
+  const response = await fetch(`${baseUrl}/api/admin/products`);
+  const result = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(result.message, 'Admin sign-in is required.');
+});
+
+test('admin product creation rejects the removed men category', async () => {
+  const token = jwt.sign(
+    { role: 'admin' },
+    process.env.JWT_SECRET,
+    { subject: process.env.ADMIN_EMAIL, expiresIn: '8h' }
+  );
+  const form = new FormData();
+  form.set('name', 'Unsupported item');
+  form.set('category', 'men');
+  form.set('sellingPrice', '100');
+  form.set('originalPrice', '100');
+  form.set('stock', '1');
+  form.set('description', 'An unsupported category item.');
+
+  const response = await fetch(`${baseUrl}/api/admin/products`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.match(result.message, /category/i);
+});

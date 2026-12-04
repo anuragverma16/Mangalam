@@ -1,0 +1,68 @@
+.admin-theme {
+  min-height: 100vh;
+  background: #f5f7f5;
+  color: #20251f;
+}
+
+.admin-theme .admin-sidebar {
+  background: #fff;
+  border-color: #e8ece8;
+}
+
+.admin-theme .admin-topbar {
+  background: rgb(255 255 255 / 94%);
+  border-color: #e8ece8;
+  box-shadow: 0 3px 14px rgb(22 41 29 / 4%);
+}
+
+.admin-theme .admin-card {
+  border-color: #e8ece8;
+  background: #fff;
+  box-shadow: 0 3px 14px rgb(22 41 29 / 4%);
+}
+
+.admin-theme .admin-card:hover {
+  border-color: #dce5dd;
+  box-shadow: 0 8px 22px rgb(22 41 29 / 7%);
+}
+
+.admin-theme input:not([type="checkbox"]),
+.admin-theme textarea,
+.admin-theme select {
+  border-color: #e1e6e1;
+  background-color: #fff;
+  color: #252b25;
+}
+
+.admin-theme input::placeholder,
+.admin-theme textarea::placeholder {
+  color: #969d95;
+}
+
+.admin-theme input:focus,
+.admin-theme textarea:focus,
+.admin-theme select:focus {
+  border-color: #39745a;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(6 78 59 / 9%);
+}
+
+.admin-theme input[type="checkbox"] {
+  accent-color: #064e3b;
+}
+
+.admin-theme .admin-table thead {
+  background: #f7f9f7;
+}
+
+.admin-theme .admin-dialog {
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
