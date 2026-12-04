@@ -7,9 +7,15 @@ const contactMessageRoutes = require('./routes/contactMessages');
 const productRoutes = require('./routes/products');
 
 const app = express();
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5173')
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://mangalam-xi.vercel.app',
+];
+const configuredOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((origin) => origin.trim());
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...configuredOrigins])];
 
 app.use(helmet());
 app.use(cors({ origin: allowedOrigins }));

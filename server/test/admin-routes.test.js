@@ -24,6 +24,29 @@ test.after(async () => {
   }
 });
 
+test('CORS allows the deployed Vercel app and rejects unknown origins', async () => {
+  const allowedOrigin = 'https://mangalam-xi.vercel.app';
+  const allowedResponse = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: allowedOrigin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type',
+    },
+  });
+  assert.equal(allowedResponse.status, 204);
+  assert.equal(allowedResponse.headers.get('access-control-allow-origin'), allowedOrigin);
+
+  const blockedResponse = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://untrusted.example',
+      'Access-Control-Request-Method': 'POST',
+    },
+  });
+  assert.equal(blockedResponse.headers.get('access-control-allow-origin'), null);
+});
+
 test('admin login issues a token only for the configured credentials', async () => {
   const invalidResponse = await fetch(`${baseUrl}/api/admin/login`, {
     method: 'POST',
