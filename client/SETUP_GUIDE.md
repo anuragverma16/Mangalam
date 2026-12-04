@@ -127,7 +127,7 @@ npm run lint
 ## 🎨 Key Features Available
 
 ### Shopping Experience
-- Browse women and kids categories
+- Browse women and new arrivals
 - Advanced filtering (price, size, color, fabric)
 - Multiple sorting options
 - Product search

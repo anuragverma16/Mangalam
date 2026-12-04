@@ -136,7 +136,7 @@ npm run preview
 
 ### Shopping
 - `/` - Home
-- `/women`, `/kids` - Category pages
+- `/women`, `/new-arrivals` - Catalog categories
 - `/category/:category` - Category products
 - `/category/:category/:subcategory` - Subcategory products
 - `/product/:slug` - Product details
@@ -223,7 +223,7 @@ Add products from the admin panel after configuring MongoDB and Cloudinary.
 
 ## Catalog categories
 
-The catalog supports women's and kids' products. Product photos shown in the storefront come from product uploads stored in Cloudinary.
+The catalog contains women's products and a New Arrivals collection. Product photos shown in the storefront come from product uploads stored in Cloudinary.
 
 ## Styling
 

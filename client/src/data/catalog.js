@@ -13,7 +13,7 @@ export const getFeaturedProducts = (products = []) =>
   products.filter((product) => product.isFeatured).slice(0, 8);
 
 export const getNewArrivals = (products = []) =>
-  products.filter((product) => product.isNewArrival).slice(0, 8);
+  products.filter((product) => product.category === 'new-arrivals' || product.isNewArrival).slice(0, 8);
 
 export const getBestSellers = (products = []) =>
   products.filter((product) => product.isBestSeller).slice(0, 8);

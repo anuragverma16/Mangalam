@@ -23,7 +23,7 @@ export const ProductsProvider = ({ children }) => {
   }, [refreshProducts]);
 
   const allProducts = useMemo(() => {
-    return databaseProducts.filter((product) => ['women', 'kids'].includes(product.category));
+    return databaseProducts.filter((product) => ['women', 'new-arrivals'].includes(product.category));
   }, [databaseProducts]);
 
   return (

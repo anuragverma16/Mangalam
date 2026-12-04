@@ -18,11 +18,15 @@ export const CategoryProducts = () => {
 
   if (location.pathname === '/new-arrivals') {
     pageTitle = 'New Arrivals';
-    allProducts = products.filter((product) => product.isNewArrival);
+    allProducts = getProductsByCategory('new-arrivals', null, products);
+    const markedWomenArrivals = products.filter(
+      (product) => product.category === 'women' && product.isNewArrival
+    );
+    allProducts = [...allProducts, ...markedWomenArrivals];
   } else if (location.pathname === '/offers') {
     pageTitle = 'Special Offers';
     allProducts = products.filter((product) => product.originalPrice > product.sellingPrice);
-  } else if (['women', 'kids'].includes(routeCategory)) {
+  } else if (['women', 'new-arrivals'].includes(routeCategory)) {
     allProducts = getProductsByCategory(routeCategory, subcategory, products);
     pageTitle = subcategory ? subcategory.replaceAll('-', ' ') : routeCategory;
   } else {

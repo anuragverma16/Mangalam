@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ImagePlus,
   LogOut,
+  Mail,
   Package,
   Plus,
   Search,
@@ -63,8 +64,11 @@ export const AdminPanel = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [products, setProducts] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [selectedSection, setSelectedSection] = useState('products');
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isMessagesLoading, setIsMessagesLoading] = useState(false);
   const [isLoginPending, setIsLoginPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -92,9 +96,27 @@ export const AdminPanel = () => {
     }
   }, [token]);
 
+  const loadMessages = useCallback(async () => {
+    if (!token) return;
+    setIsMessagesLoading(true);
+    setError('');
+    try {
+      const result = await apiRequest('/admin/messages', { token });
+      setMessages(result.messages);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setIsMessagesLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
+
+  useEffect(() => {
+    if (selectedSection === 'messages') loadMessages();
+  }, [loadMessages, selectedSection]);
 
   useEffect(() => () => imagePreviews.forEach((url) => URL.revokeObjectURL(url)), [imagePreviews]);
 
@@ -131,6 +153,7 @@ export const AdminPanel = () => {
     sessionStorage.removeItem(TOKEN_KEY);
     setToken('');
     setProducts([]);
+    setMessages([]);
     setError('');
     setNotice('');
   };
@@ -285,20 +308,38 @@ export const AdminPanel = () => {
     <div className="admin-theme min-h-screen lg:pl-64">
       <aside className="admin-sidebar fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-[#e9e7df] bg-white px-6 py-7 lg:flex">
         <Link to="/" className="flex items-center gap-3">
-          <img src={siteConfig.logo} alt="Mangalam" className="h-11 w-auto" />
-          <span className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#787d74]">Admin</span>
+          <img src={siteConfig.logo} alt="Mangalam" className="admin-sidebar-brand h-11 w-auto" />
+          <span className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/75">Admin</span>
         </Link>
         <div className="mt-12">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-[#9a9e96]">Workspace</p>
-          <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#edf4ef] px-3 py-3 text-sm font-semibold text-[#064e3b]">
-            <Package size={18} /> Product catalog
-          </div>
+          <p className="admin-sidebar-label px-3 text-[10px] font-semibold uppercase tracking-[.2em]">Workspace</p>
+          <nav className="mt-3 space-y-1">
+            <button
+              type="button"
+              onClick={() => setSelectedSection('products')}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${selectedSection === 'products' ? 'admin-sidebar-active' : 'admin-sidebar-link'}`}
+            >
+              <Package size={18} /> Product catalog
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedSection('messages')}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-semibold ${selectedSection === 'messages' ? 'admin-sidebar-active' : 'admin-sidebar-link'}`}
+            >
+              <span className="flex items-center gap-3"><Mail size={18} /> Contact messages</span>
+              {messages.some((message) => message.status === 'new') && (
+                <span className="rounded-full bg-[#d4af37] px-2 py-0.5 text-[10px] font-bold text-[#183b2e]">
+                  {messages.filter((message) => message.status === 'new').length}
+                </span>
+              )}
+            </button>
+          </nav>
         </div>
         <div className="mt-auto space-y-3">
-          <Link to="/" className="flex items-center gap-2 px-3 py-2 text-sm text-[#656b62] hover:text-[#064e3b]">
+          <Link to="/" className="admin-sidebar-link flex items-center gap-2 rounded-xl px-3 py-2 text-sm">
             <ArrowUpRight size={16} /> View storefront
           </Link>
-          <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#656b62] hover:bg-red-50 hover:text-red-700">
+          <button onClick={handleLogout} className="admin-sidebar-link admin-sidebar-link-danger flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium">
             <LogOut size={17} /> Sign out
           </button>
         </div>
@@ -309,7 +350,9 @@ export const AdminPanel = () => {
           <img src={siteConfig.logo} alt="Mangalam" className="h-9 w-auto" />
           <span className="text-xs font-semibold uppercase tracking-wider text-[#787d74]">Admin</span>
         </div>
-        <p className="hidden text-sm font-medium text-[#656b62] lg:block">Catalog overview</p>
+        <p className="hidden text-sm font-medium text-[#656b62] lg:block">
+          {selectedSection === 'products' ? 'Catalog overview' : 'Customer messages'}
+        </p>
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden text-xs text-[#74796f] sm:inline">Signed in as admin</span>
           <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg border border-[#e6e3db] px-3 py-2 text-xs font-semibold text-[#4c554d] hover:bg-[#f7f7f2] lg:hidden" aria-label="Sign out">
@@ -323,18 +366,35 @@ export const AdminPanel = () => {
         <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#9a7c31]">Store management</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold text-[#20251f]">Product catalog</h1>
-            <p className="mt-2 text-sm text-[#74796f]">Add items and keep your live storefront up to date.</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold text-[#20251f]">
+              {selectedSection === 'products' ? 'Product catalog' : 'Contact messages'}
+            </h1>
+            <p className="mt-2 text-sm text-[#74796f]">
+              {selectedSection === 'products'
+                ? 'Add items and keep your live storefront up to date.'
+                : 'Messages submitted through the storefront contact form.'}
+            </p>
           </div>
-          <button
-            onClick={() => {
-              setError('');
-              setIsFormOpen(true);
-            }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#043d2e]"
-          >
-            <Plus size={18} /> Add product
-          </button>
+          {selectedSection === 'products' ? (
+            <button
+              onClick={() => {
+                setError('');
+                setIsFormOpen(true);
+              }}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#043d2e]"
+            >
+              <Plus size={18} /> Add product
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={loadMessages}
+              disabled={isMessagesLoading}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#dfe6df] bg-white px-5 text-sm font-semibold text-[#344a3a] transition hover:bg-[#f7f9f7] disabled:opacity-60"
+            >
+              {isMessagesLoading ? 'Refreshing…' : 'Refresh messages'}
+            </button>
+          )}
         </div>
 
         {error && (
@@ -350,13 +410,13 @@ export const AdminPanel = () => {
           </div>
         )}
 
-        <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {selectedSection === 'products' && <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard icon={ShoppingBag} label="Products" value={products.length} detail="Items in your catalog" />
           <StatCard icon={Package} label="Units in stock" value={stockCount} detail="Across all products" />
           <StatCard icon={CheckCircle2} label="On offer" value={discountedCount} detail="Products with a reduced price" />
-        </div>
+        </div>}
 
-        <section className="admin-card overflow-hidden rounded-2xl border border-[#eeeae2] bg-white shadow-sm">
+        {selectedSection === 'products' ? <section className="admin-card overflow-hidden rounded-2xl border border-[#eeeae2] bg-white shadow-sm">
           <div className="flex flex-col gap-4 border-b border-[#f0eee8] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 className="font-display text-xl font-semibold">All products</h2>
@@ -424,7 +484,45 @@ export const AdminPanel = () => {
           <div className="border-t border-[#f0eee8] px-6 py-3 text-xs text-[#858a81]">
             Showing {filteredProducts.length} of {products.length} products
           </div>
-        </section>
+        </section> : (
+          <section className="space-y-4">
+            {isMessagesLoading ? (
+              <div className="admin-card rounded-2xl border border-[#eeeae2] bg-white px-6 py-14 text-center text-sm text-[#74796f]">
+                Loading contact messages…
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="admin-card rounded-2xl border border-[#eeeae2] bg-white px-6 py-16 text-center shadow-sm">
+                <Mail className="mx-auto text-[#8b978d]" size={30} />
+                <h2 className="mt-4 font-display text-xl font-semibold text-[#30362f]">No messages yet</h2>
+                <p className="mt-2 text-sm text-[#74796f]">Messages will appear here after someone submits the contact form.</p>
+              </div>
+            ) : messages.map((message) => (
+              <article key={message._id || message.id} className="admin-card rounded-2xl border border-[#eeeae2] bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-semibold text-[#30362f]">{message.name}</h2>
+                      {message.status === 'new' && (
+                        <span className="rounded-full bg-[#edf4ef] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#064e3b]">New</span>
+                      )}
+                    </div>
+                    <a href={`mailto:${message.email}`} className="mt-1 inline-block text-sm text-[#276344] hover:underline">{message.email}</a>
+                  </div>
+                  <time className="shrink-0 text-xs text-[#74796f]" dateTime={message.createdAt}>
+                    {new Intl.DateTimeFormat('en-IN', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(new Date(message.createdAt))}
+                  </time>
+                </div>
+                <p className="mt-4 whitespace-pre-wrap border-t border-[#f0eee8] pt-4 text-base leading-6 text-[#454b43]">{message.message}</p>
+              </article>
+            ))}
+            {messages.length > 0 && (
+              <p className="px-1 text-xs text-[#74796f]">Showing the latest {messages.length} messages.</p>
+            )}
+          </section>
+        )}
       </main>
 
       {isFormOpen && (
@@ -477,7 +575,7 @@ export const AdminPanel = () => {
                   <span className="mb-2 block text-sm font-medium text-[#343a34]">Category <span className="text-red-600">*</span></span>
                   <select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="h-11 w-full rounded-xl border border-[#e5e3dc] bg-white px-3.5 text-sm outline-none focus:border-[#064e3b]">
                     <option value="women">Women</option>
-                    <option value="kids">Kids</option>
+                    <option value="new-arrivals">New Arrivals</option>
                   </select>
                 </label>
                 <label>

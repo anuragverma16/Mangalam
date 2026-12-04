@@ -1,7 +1,9 @@
+import logo from '../../images/logo/logo.png';
+
 export const siteConfig = {
   name: "Mangalam",
-  tagline: "Fashion for Everyone",
-  logo: "/images/logo/logo.png",
+  tagline: "Fashion for Every Occasion",
+  logo,
   owner: "Arun Kumar Shukla",
   email: "arunkumarshukla22430@gmail.com",
   phone: "+91-9051721405",
@@ -28,9 +30,6 @@ export const siteConfig = {
 export const navigationItems = [
   { name: "Home", path: "/" },
   { name: "Women", path: "/women" },
-  { name: "Kids", path: "/kids" },
-  { name: "Ethnic Wear", path: "/ethnic-wear" },
-  { name: "Western Wear", path: "/western-wear" },
   { name: "New Arrivals", path: "/new-arrivals" },
   { name: "Offers", path: "/offers" },
   { name: "About Us", path: "/about" },
@@ -54,9 +53,9 @@ export const categories = [
     ],
   },
   {
-    id: "kids",
-    name: "Kids",
-    path: "/kids",
+    id: "new-arrivals",
+    name: "New Arrivals",
+    path: "/new-arrivals",
     subcategories: [],
   },
 ];

@@ -51,27 +51,46 @@ test('product management routes reject requests without an admin token', async (
   assert.equal(result.message, 'Admin sign-in is required.');
 });
 
-test('admin product creation rejects the removed men category', async () => {
+test('admin product creation allows only women and new arrivals categories', async () => {
   const token = jwt.sign(
     { role: 'admin' },
     process.env.JWT_SECRET,
     { subject: process.env.ADMIN_EMAIL, expiresIn: '8h' }
   );
-  const form = new FormData();
-  form.set('name', 'Unsupported item');
-  form.set('category', 'men');
-  form.set('sellingPrice', '100');
-  form.set('originalPrice', '100');
-  form.set('stock', '1');
-  form.set('description', 'An unsupported category item.');
+  for (const category of ['men', 'kids']) {
+    const form = new FormData();
+    form.set('name', 'Unsupported item');
+    form.set('category', category);
+    form.set('sellingPrice', '100');
+    form.set('originalPrice', '100');
+    form.set('stock', '1');
+    form.set('description', 'An unsupported category item.');
 
-  const response = await fetch(`${baseUrl}/api/admin/products`, {
+    const response = await fetch(`${baseUrl}/api/admin/products`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const result = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.match(result.message, /category/i);
+  }
+
+  const newArrivalsForm = new FormData();
+  newArrivalsForm.set('name', 'Latest arrivals test item');
+  newArrivalsForm.set('category', 'new-arrivals');
+  newArrivalsForm.set('sellingPrice', '100');
+  newArrivalsForm.set('originalPrice', '100');
+  newArrivalsForm.set('stock', '1');
+  newArrivalsForm.set('description', 'A valid new arrivals item.');
+
+  const newArrivalsResponse = await fetch(`${baseUrl}/api/admin/products`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
-    body: form,
+    body: newArrivalsForm,
   });
-  const result = await response.json();
-
-  assert.equal(response.status, 400);
-  assert.match(result.message, /category/i);
+  const newArrivalsResult = await newArrivalsResponse.json();
+  assert.equal(newArrivalsResponse.status, 400);
+  assert.match(newArrivalsResult.message, /image/i);
 });

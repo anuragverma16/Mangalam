@@ -1,12 +1,43 @@
 .admin-theme {
   min-height: 100vh;
-  background: #f5f7f5;
+  background: #f3f5f2;
   color: #20251f;
 }
 
 .admin-theme .admin-sidebar {
+  background: linear-gradient(180deg, #123a2e 0%, #0c3025 100%);
+  border-color: #21483b;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-brand {
+  border-radius: 12px;
   background: #fff;
-  border-color: #e8ece8;
+  padding: 5px 8px;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-label {
+  color: #a4b9ad;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-active {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  box-shadow: inset 3px 0 #d4af37;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-link {
+  color: #d3ded7;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-link:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #fff;
+}
+
+.admin-theme .admin-sidebar .admin-sidebar-link-danger:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #ffd2cc;
 }
 
 .admin-theme .admin-topbar {
@@ -18,12 +49,28 @@
 .admin-theme .admin-card {
   border-color: #e8ece8;
   background: #fff;
-  box-shadow: 0 3px 14px rgb(22 41 29 / 4%);
+  box-shadow: 0 2px 10px rgb(22 41 29 / 4%);
 }
 
 .admin-theme .admin-card:hover {
   border-color: #dce5dd;
-  box-shadow: 0 8px 22px rgb(22 41 29 / 7%);
+  box-shadow: 0 7px 18px rgb(22 41 29 / 7%);
+}
+
+.admin-theme [class*="text-[#74796f]"],
+.admin-theme [class*="text-[#787d74]"],
+.admin-theme [class*="text-[#81867d]"],
+.admin-theme [class*="text-[#83877f]"],
+.admin-theme [class*="text-[#858a81]"],
+.admin-theme [class*="text-[#8b9087]"],
+.admin-theme [class*="text-[#90948c]"],
+.admin-theme [class*="text-[#9a9e96]"],
+.admin-theme [class*="text-[#a6aaa2]"] {
+  color: #5e685f;
+}
+
+.admin-theme [class*="text-[#9a7c31]"] {
+  color: #80621f;
 }
 
 .admin-theme input:not([type="checkbox"]),
@@ -53,6 +100,14 @@
 
 .admin-theme .admin-table thead {
   background: #f7f9f7;
+}
+
+.admin-theme .admin-table thead th {
+  color: #566158;
+}
+
+.admin-theme .admin-table tbody tr:hover {
+  background: #f8faf8;
 }
 
 .admin-theme .admin-dialog {

@@ -186,10 +186,10 @@
 
   .site-header { box-shadow: 0 4px 18px rgb(20 35 25 / 3%); }
   .site-nav { position: relative; z-index: 35; }
-  .nav-link { display: inline-flex; align-items: center; gap: .35rem; border-bottom: 2px solid transparent; color: #343a34; }
-  .nav-link:hover, .nav-link.active { color: #064e3b; border-bottom-color: #c6a64d; }
+  .nav-link { display: inline-flex; align-items: center; gap: .35rem; border-radius: .75rem; color: #343a34; }
+  .nav-link:hover, .nav-link.active { background-color: #edf4ef; color: #064e3b; }
   .nav-link.nav-offer { color: #a13f2d; }
-  .nav-link.nav-offer:hover, .nav-link.nav-offer.active { color: #7e281b; border-bottom-color: #a13f2d; }
+  .nav-link.nav-offer:hover, .nav-link.nav-offer.active { background-color: #fbf0ed; color: #7e281b; }
 
   .home-hero {
     isolation: isolate;
@@ -205,8 +205,11 @@
     pointer-events: none;
   }
   .hero-orb { position: absolute; z-index: -1; border: 1px solid rgb(230 200 121 / 16%); border-radius: 9999px; pointer-events: none; }
-  .hero-orb-one { width: 34rem; height: 34rem; right: 34%; top: -21rem; }
-  .hero-orb-two { width: 48rem; height: 48rem; right: -14rem; bottom: -42rem; }
+  .hero-orb-one { width: 34rem; height: 34rem; right: 34%; top: -21rem; animation: hero-orb-drift 18s ease-in-out infinite alternate; }
+  .hero-orb-two { width: 48rem; height: 48rem; right: -14rem; bottom: -42rem; animation: hero-orb-drift 24s ease-in-out infinite alternate-reverse; }
+  @keyframes hero-orb-drift {
+    to { transform: translate3d(-14px, 12px, 0) scale(1.025); }
+  }
   .home-hero-photo { box-shadow: 0 28px 80px rgb(0 0 0 / 25%); }
   .home-hero-photo img { object-position: center 24%; }
   .category-tile { box-shadow: 0 12px 32px rgb(17 30 22 / 8%); }

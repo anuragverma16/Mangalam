@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, X, ChevronDown } from 'lucide-react';
 import { categories } from '../../config/siteConfig';
 
 export const MobileMenu = ({ isOpen, onClose }) => {
   const [expandedCategory, setExpandedCategory] = useState(null);
+  const location = useLocation();
+
+  const isActive = (path) => (
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
+  );
 
   if (!isOpen) return null;
 
@@ -37,7 +42,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
           <Link
             to="/"
             onClick={onClose}
-            className="flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
+            aria-current={isActive('/') ? 'page' : undefined}
+            className={`flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary hover:text-primary ${
+              isActive('/') ? 'bg-[#edf4ef] font-semibold text-primary' : ''
+            }`}
           >
             <span className="font-medium">Home</span>
             <ChevronRight size={20} />
@@ -49,7 +57,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
                 key={category.id}
                 to={category.path}
                 onClick={onClose}
-                className="flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
+                aria-current={isActive(category.path) ? 'page' : undefined}
+                className={`flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary hover:text-primary ${
+                  isActive(category.path) ? 'bg-[#edf4ef] font-semibold text-primary' : ''
+                }`}
               >
                 <span className="font-medium">{category.name}</span>
                 <ChevronRight size={20} />
@@ -60,7 +71,9 @@ export const MobileMenu = ({ isOpen, onClose }) => {
                 onClick={() => setExpandedCategory(
                   expandedCategory === category.id ? null : category.id
                 )}
-                className="w-full flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
+                className={`w-full flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary hover:text-primary ${
+                  isActive(category.path) ? 'bg-[#edf4ef] font-semibold text-primary' : ''
+                }`}
               >
                 <span className="font-medium">{category.name}</span>
                 <ChevronDown
@@ -78,7 +91,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
                       key={sub.path}
                       to={sub.path}
                       onClick={onClose}
-                      className="flex items-center gap-2 p-3 text-sm text-dark-100 transition-colors hover:text-primary"
+                      aria-current={location.pathname === sub.path ? 'page' : undefined}
+                      className={`flex items-center gap-2 p-3 text-sm transition-colors hover:text-primary ${
+                        location.pathname === sub.path ? 'font-semibold text-primary' : 'text-dark-100'
+                      }`}
                     >
                       <ChevronRight size={16} />
                       {sub.name}
@@ -91,18 +107,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
           ))}
 
           <Link
-            to="/new-arrivals"
-            onClick={onClose}
-            className="flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
-          >
-            <span className="font-medium">New Arrivals</span>
-            <ChevronRight size={20} />
-          </Link>
-
-          <Link
             to="/offers"
             onClick={onClose}
-            className="flex items-center justify-between rounded-xl p-3 font-bold text-status-error transition-colors hover:bg-bg-secondary"
+            aria-current={isActive('/offers') ? 'page' : undefined}
+            className="flex items-center justify-between rounded-xl p-3 font-bold text-status-error transition-colors hover:bg-[#fbf0ed]"
           >
             <span>Offers</span>
             <ChevronRight size={20} />
@@ -113,7 +121,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
           <Link
             to="/about"
             onClick={onClose}
-            className="flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
+            aria-current={isActive('/about') ? 'page' : undefined}
+            className={`flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary hover:text-primary ${
+              isActive('/about') ? 'bg-[#edf4ef] font-semibold text-primary' : ''
+            }`}
           >
             <span className="font-medium">About Us</span>
             <ChevronRight size={20} />
@@ -122,7 +133,10 @@ export const MobileMenu = ({ isOpen, onClose }) => {
           <Link
             to="/contact"
             onClick={onClose}
-            className="flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary"
+            aria-current={isActive('/contact') ? 'page' : undefined}
+            className={`flex items-center justify-between rounded-xl p-3 transition-colors hover:bg-bg-secondary hover:text-primary ${
+              isActive('/contact') ? 'bg-[#edf4ef] font-semibold text-primary' : ''
+            }`}
           >
             <span className="font-medium">Contact Us</span>
             <ChevronRight size={20} />

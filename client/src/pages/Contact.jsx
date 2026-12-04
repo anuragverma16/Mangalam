@@ -1,322 +1,243 @@
-
-import { useState, useEffect } from 'react';
-import emailjs from '@emailjs/browser';
+import { useState } from 'react';
 import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle,
+  Clock,
   Mail,
-  Phone,
   MapPin,
   MessageCircle,
-  Clock,
+  Phone,
   Loader2,
-  CheckCircle,
-  AlertCircle
 } from 'lucide-react';
-
+import { motion, useReducedMotion } from 'framer-motion';
 import { siteConfig } from '../config/siteConfig';
 import { Button } from '../components/common/Button';
 import { Input, TextArea } from '../components/common/Input';
 import { validateForm } from '../utils/validation';
+import { apiRequest } from '../services/api';
+
+const Reveal = ({ children, delay = 0 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
+      whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.65, delay, ease: 'easeOut' }}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+const contactDetails = [
+  {
+    icon: Phone,
+    title: 'Call us',
+    value: siteConfig.phone,
+    href: `tel:${siteConfig.phone}`,
+    note: 'We are happy to help.',
+  },
+  {
+    icon: Mail,
+    title: 'Email',
+    value: siteConfig.email,
+    href: `mailto:${siteConfig.email}`,
+    note: 'Send us your questions anytime.',
+  },
+  {
+    icon: MessageCircle,
+    title: 'WhatsApp',
+    value: siteConfig.whatsapp,
+    href: `https://wa.me/${siteConfig.whatsapp.replace(/\D/g, '')}`,
+    note: 'Message us for quick assistance.',
+    external: true,
+  },
+  {
+    icon: MapPin,
+    title: 'Visit the store',
+    value: siteConfig.address,
+    href: `https://maps.google.com/?q=${encodeURIComponent(siteConfig.address)}`,
+    note: `Rewa, Madhya Pradesh ${siteConfig.pincode}`,
+    external: true,
+  },
+];
 
 export const Contact = () => {
-  // Initialize EmailJS
-  useEffect(() => {
-    try {
-      emailjs.init("XbyEQb6MhrbyArKfF");
-      console.log("EmailJS initialized successfully");
-    } catch (error) {
-      console.error("EmailJS init error:", error);
-    }
-  }, []);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    message: ''
+    message: '',
   });
-
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const prefersReducedMotion = useReducedMotion();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => {
+    const { name, value } = event.target;
 
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
     }));
-
-    setErrors(prev => ({
-      ...prev,
-      [name]: ''
+    setErrors((previous) => ({
+      ...previous,
+      [name]: '',
     }));
-
     setSubmitError('');
     setSubmitted(false);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (loading) return;
 
     setSubmitted(false);
     setSubmitError('');
 
-    const validationErrors = validateForm(
-      formData,
-      ['name', 'email', 'message']
-    );
-
+    const validationErrors = validateForm(formData, ['name', 'email', 'message']);
     setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      return;
-    }
+    if (Object.keys(validationErrors).length > 0) return;
 
     setLoading(true);
-
     try {
-      const serviceId = "service_uf142yd";
-      const templateId = "template_kk87rrn";
-
-      const templateParams = {
-        from_name: formData.name.trim(),
-        from_email: formData.email.trim(),
-        message: formData.message.trim()
-      };
-
-      console.log('Sending email with params:', templateParams);
-
-      const response = await emailjs.send(
-        serviceId,
-        templateId,
-        templateParams
-      );
-
-      console.log('Email sent successfully:', response);
+      await apiRequest('/messages', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          message: formData.message.trim(),
+        }),
+      });
       setSubmitted(true);
-
-      setFormData({
-        name: '',
-        email: '',
-        message: ''
-      });
-
+      setFormData({ name: '', email: '', message: '' });
       setErrors({});
-
     } catch (error) {
-      console.error('EmailJS Error Details:', {
-        message: error.message,
-        status: error.status,
-        text: error.text,
-        fullError: error
-      });
-
-      let errorMsg = 'Unable to send your message. ';
-
-      if (error.status === 404) {
-        errorMsg += 'Service or template not found. Check your EmailJS IDs.';
-      } else if (error.status === 401) {
-        errorMsg += 'Authentication failed. Check your public key.';
-      } else if (error.message) {
-        errorMsg += error.message;
-      } else {
-        errorMsg += 'Please try again or contact us directly.';
-      }
-
-      setSubmitError(errorMsg);
-
+      setSubmitError(error.message || 'Unable to send your message. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-white">
-
-      {/* Hero */}
-      <section className="bg-primary-500 text-white py-16 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">
-            Contact Us
-          </h1>
-
-          <p className="text-xl opacity-90">
-            We'd love to hear from you!
+    <main className="overflow-hidden bg-[#fffefa]">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#062f25] via-[#064e3b] to-[#183d31] py-14 text-white sm:py-18 lg:py-20">
+        <div className="pointer-events-none absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full border border-[#e6c879]/20" />
+        <motion.div
+          className="container relative text-center"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.7, ease: 'easeOut' }}
+        >
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#e6c879] sm:text-xs">
+            We are here for you
           </p>
-        </div>
+          <h1 className="font-display text-4xl font-semibold text-white sm:text-5xl lg:text-6xl">
+            Let’s start a conversation.
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
+            Questions about a style or your visit? Our team would love to hear from you.
+          </p>
+        </motion.div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+      <div className="container py-10 sm:py-14 lg:py-16">
+        <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10">
+          <div>
+            <Reveal>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#a17d2d]">Get in touch</p>
+              <h2 className="font-display text-3xl font-semibold text-[#064e3b] sm:text-4xl">
+                We’d love to help.
+              </h2>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-[#59675d]">
+                Choose the easiest way to reach us. We look forward to welcoming you.
+              </p>
+            </Reveal>
 
-          {/* Contact Info */}
-          <div className="lg:col-span-1 space-y-6">
-
-            {/* Phone */}
-            <div className="border rounded p-6">
-              <div className="flex items-start gap-4">
-                <Phone
-                  className="text-primary-500 flex-shrink-0 mt-1"
-                  size={24}
-                />
-
-                <div>
-                  <h3 className="font-bold mb-2">Phone</h3>
-
-                  <a
-                    href={`tel:${siteConfig.phone}`}
-                    className="text-primary-500 hover:underline"
-                  >
-                    {siteConfig.phone}
-                  </a>
-                </div>
-              </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              {contactDetails.map(({ icon: Icon, title, value, href, note, external }, index) => (
+                <Reveal key={title} delay={index * 0.07}>
+                  <article className="group flex h-full gap-4 rounded-2xl border border-[#e9e2d2] bg-white p-4 shadow-[0_6px_24px_rgba(27,52,36,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#c6a64d]/60 hover:shadow-lg sm:p-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eaf2ec] text-[#064e3b] transition-colors group-hover:bg-[#064e3b] group-hover:text-[#e6c879]">
+                      <Icon size={19} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#064e3b]">{title}</p>
+                      <a
+                        href={href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                        className="mt-1 inline-flex max-w-full items-start gap-1 break-words text-sm text-[#3d5144] transition-colors hover:text-[#a17d2d]"
+                      >
+                        <span>{value}</span>
+                        {external && <ArrowUpRight size={14} className="mt-1 shrink-0" />}
+                      </a>
+                      <p className="mt-1 text-xs text-[#7a837b]">{note}</p>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
             </div>
 
-            {/* Email */}
-            <div className="border rounded p-6">
-              <div className="flex items-start gap-4">
-                <Mail
-                  className="text-primary-500 flex-shrink-0 mt-1"
-                  size={24}
-                />
-
+            <Reveal delay={0.16}>
+              <div className="mt-4 flex items-center gap-4 rounded-2xl bg-[#edf4ef] px-5 py-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#064e3b]">
+                  <Clock size={18} />
+                </span>
                 <div>
-                  <h3 className="font-bold mb-2">Email</h3>
-
-                  <a
-                    href={`mailto:${siteConfig.email}`}
-                    className="text-primary-500 hover:underline"
-                  >
-                    {siteConfig.email}
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* WhatsApp */}
-            <div className="border rounded p-6">
-              <div className="flex items-start gap-4">
-                <MessageCircle
-                  className="text-primary-500 flex-shrink-0 mt-1"
-                  size={24}
-                />
-
-                <div>
-                  <h3 className="font-bold mb-2">WhatsApp</h3>
-
-                  <a
-                    href={`https://wa.me/${siteConfig.whatsapp.replace(/\D/g, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary-500 hover:underline"
-                  >
-                    {siteConfig.whatsapp}
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Address */}
-            <div className="border rounded p-6">
-              <div className="flex items-start gap-4">
-                <MapPin
-                  className="text-primary-500 flex-shrink-0 mt-1"
-                  size={24}
-                />
-
-                <div>
-                  <h3 className="font-bold mb-2">Address</h3>
-
-                  <p className="text-dark-100 text-sm">
-                    {siteConfig.address}
+                  <p className="text-sm font-semibold text-[#064e3b]">Store hours</p>
+                  <p className="mt-0.5 text-sm text-[#59675d]">
+                    Every day, {siteConfig.openingTime} – {siteConfig.closingTime}
                   </p>
                 </div>
               </div>
-            </div>
-
-            {/* Store Hours */}
-            <div className="border rounded p-6">
-              <div className="flex items-start gap-4">
-                <Clock
-                  className="text-primary-500 flex-shrink-0 mt-1"
-                  size={24}
-                />
-
-                <div>
-                  <h3 className="font-bold mb-2">
-                    Store Hours
-                  </h3>
-
-                  <p className="text-dark-100 text-sm">
-                    {siteConfig.openingTime} - {siteConfig.closingTime}
-                    <br />
-                    Every Day
-                  </p>
-                </div>
-              </div>
-            </div>
-
+            </Reveal>
           </div>
 
-          {/* Contact Form */}
-          <div className="lg:col-span-2">
-            <div className="border rounded p-8">
-
-              <h2 className="text-2xl font-bold mb-6">
-                Send us a Message
+          <Reveal delay={0.12}>
+            <section className="rounded-3xl border border-[#e9e2d2] bg-white p-5 shadow-[0_18px_55px_rgba(27,52,36,0.08)] sm:p-8 lg:p-10">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#a17d2d]">Send a note</p>
+              <h2 className="mt-2 font-display text-2xl font-semibold text-[#064e3b] sm:text-3xl">
+                How can we help?
               </h2>
+              <p className="mt-2 text-sm leading-6 text-[#68746a]">
+                Leave us a message and we’ll be in touch.
+              </p>
 
-              {/* Success Message */}
               {submitted && (
-                <div
+                <motion.div
                   role="status"
-                  className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded flex items-start gap-3"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-6 flex items-start gap-3 rounded-xl border border-[#c6dfcc] bg-[#edf7ef] p-4 text-[#155b35]"
                 >
-                  <CheckCircle
-                    size={22}
-                    className="flex-shrink-0"
-                  />
-
+                  <CheckCircle size={21} className="mt-0.5 shrink-0" />
                   <div>
-                    <p className="font-semibold">
-                      Message sent successfully!
-                    </p>
-
-                    <p className="text-sm mt-1">
-                      Thank you for contacting us.
-                      We'll get back to you soon.
-                    </p>
+                    <p className="font-semibold">Message sent successfully!</p>
+                    <p className="mt-1 text-sm">Thank you for contacting us. We’ll get back to you soon.</p>
                   </div>
-                </div>
+                </motion.div>
               )}
 
-              {/* Error Message */}
               {submitError && (
-                <div
+                <motion.div
                   role="alert"
-                  className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded flex items-start gap-3"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
                 >
-                  <AlertCircle
-                    size={22}
-                    className="flex-shrink-0"
-                  />
-
-                  <p className="text-sm">
-                    {submitError}
-                  </p>
-                </div>
+                  <AlertCircle size={20} className="mt-0.5 shrink-0" />
+                  <p className="text-sm">{submitError}</p>
+                </motion.div>
               )}
 
-              <form
-                onSubmit={handleSubmit}
-                className="space-y-4"
-              >
-
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
                 <Input
-                  label="Your Name"
+                  label="Your name"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
@@ -324,10 +245,10 @@ export const Contact = () => {
                   placeholder="Enter your full name"
                   disabled={loading}
                   required
+                  className="rounded-xl border-[#ded9cb] px-4 py-3 focus:border-[#064e3b] focus:ring-[#064e3b]/10"
                 />
-
                 <Input
-                  label="Your Email"
+                  label="Email address"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -336,53 +257,47 @@ export const Contact = () => {
                   placeholder="Enter your email address"
                   disabled={loading}
                   required
+                  className="rounded-xl border-[#ded9cb] px-4 py-3 focus:border-[#064e3b] focus:ring-[#064e3b]/10"
                 />
-
                 <TextArea
-                  label="Message"
+                  label="Your message"
                   name="message"
                   value={formData.message}
                   onChange={handleChange}
                   error={errors.message}
                   required
                   disabled={loading}
-                  rows="6"
+                  rows={5}
                   placeholder="Tell us how we can help..."
+                  className="rounded-xl border-[#ded9cb] px-4 py-3 focus:border-[#064e3b] focus:ring-[#064e3b]/10"
                 />
-
                 <Button
                   type="submit"
                   variant="primary"
                   size="lg"
                   disabled={loading}
-                  className="w-full"
+                  className="w-full rounded-full bg-[#064e3b] hover:bg-[#043d2e]"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
-                      <Loader2
-                        size={20}
-                        className="animate-spin"
-                      />
-                      Sending Message...
+                      <Loader2 size={19} className="animate-spin" />
+                      Sending message...
                     </span>
                   ) : (
-                    'Send Message'
+                    <span className="flex items-center justify-center gap-2">
+                      Send message <ArrowUpRight size={17} />
+                    </span>
                   )}
                 </Button>
-
               </form>
 
-              <p className="text-dark-100 text-sm mt-6 p-4 bg-light-100 rounded">
-                For immediate assistance, please call us
-                or connect with us on WhatsApp.
-                We look forward to hearing from you!
+              <p className="mt-5 rounded-xl bg-[#fbf8ee] p-4 text-xs leading-5 text-[#657167]">
+                Prefer a quick reply? Call us or connect on WhatsApp using the details alongside this form.
               </p>
-
-            </div>
-          </div>
-
+            </section>
+          </Reveal>
         </div>
       </div>
-    </div>
+    </main>
   );
 };

@@ -5,7 +5,7 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     slug: { type: String, required: true, unique: true, index: true },
     brand: { type: String, default: 'Mangalam', trim: true },
-    category: { type: String, required: true, enum: ['women', 'kids'] },
+    category: { type: String, required: true, enum: ['women', 'new-arrivals'] },
     subcategory: { type: String, default: '', trim: true },
     originalPrice: { type: Number, required: true, min: 0.01 },
     sellingPrice: { type: Number, required: true, min: 0.01 },

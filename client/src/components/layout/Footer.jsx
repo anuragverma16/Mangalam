@@ -60,7 +60,7 @@ export const Footer = () => {
               />
             </div>
             <p className="text-white/80 text-sm leading-relaxed mb-4">
-              Thoughtfully selected fashion for women and kids, with quality you can trust.
+              Thoughtfully selected women's fashion, with quality you can trust.
             </p>
             <a
               href={siteConfig.instagram}
@@ -76,7 +76,7 @@ export const Footer = () => {
           {/* Shop Links */}
           <FooterSection title="Shop">
             <FooterLink to="/women">Women</FooterLink>
-            <FooterLink to="/kids">Kids</FooterLink>
+            <FooterLink to="/women">Women</FooterLink>
             <FooterLink to="/new-arrivals">New Arrivals</FooterLink>
             <FooterLink to="/offers">Offers</FooterLink>
           </FooterSection>

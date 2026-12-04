@@ -5,6 +5,7 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
+const ContactMessage = require('../models/ContactMessage');
 const Product = require('../models/Product');
 const authenticateAdmin = require('../middleware/adminAuth');
 
@@ -113,8 +114,21 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
 router.get('/products', authenticateAdmin, async (_request, response, next) => {
   try {
-    const products = await Product.find({ category: { $in: ['women', 'kids'] } }).sort({ createdAt: -1 });
+    const products = await Product.find({ category: { $in: ['women', 'new-arrivals'] } }).sort({ createdAt: -1 });
     response.json({ products });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/messages', authenticateAdmin, async (_request, response, next) => {
+  try {
+    await ContactMessage.updateMany({ status: 'new' }, { $set: { status: 'read' } });
+    const messages = await ContactMessage.find()
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select('name email message status createdAt');
+    response.json({ messages });
   } catch (error) {
     next(error);
   }
@@ -143,7 +157,7 @@ router.post('/products', authenticateAdmin, upload.array('images', 5), async (re
     if (
       typeof name !== 'string' ||
       name.trim().length < 2 ||
-      !['women', 'kids'].includes(category) ||
+      !['women', 'new-arrivals'].includes(category) ||
       !Number.isFinite(price) ||
       price <= 0 ||
       !Number.isFinite(mrp) ||
@@ -187,7 +201,7 @@ router.post('/products', authenticateAdmin, upload.array('images', 5), async (re
       colors: splitList(colors),
       images: uploadedImages.map((image) => image.url),
       imagePublicIds: uploadedImages.map((image) => image.publicId),
-      isNewArrival: parseBoolean(request.body.isNewArrival),
+      isNewArrival: category === 'new-arrivals' || parseBoolean(request.body.isNewArrival),
       isBestSeller: parseBoolean(request.body.isBestSeller),
       isFeatured: parseBoolean(request.body.isFeatured),
     });

@@ -37,15 +37,6 @@ export const AppRoutes = () => {
       />
 
       <Route
-        path="/kids"
-        element={
-          <MainLayout>
-            <CategoryProducts />
-          </MainLayout>
-        }
-      />
-
-      <Route
         path="/:category/:subcategory"
         element={
           <MainLayout>

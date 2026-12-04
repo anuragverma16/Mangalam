@@ -3,6 +3,7 @@ const express = require('express');
 const helmet = require('helmet');
 const multer = require('multer');
 const adminRoutes = require('./routes/admin');
+const contactMessageRoutes = require('./routes/contactMessages');
 const productRoutes = require('./routes/products');
 
 const app = express();
@@ -18,6 +19,7 @@ app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' });
 });
 app.use('/api/products', productRoutes);
+app.use('/api/messages', contactMessageRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use((error, _request, response, _next) => {
